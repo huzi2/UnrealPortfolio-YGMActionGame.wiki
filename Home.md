@@ -2,10 +2,6 @@
 
 ## 목차
 
-- [YGMActionGame](https://github.com/huzi2/UnrealPortfolio-YGMActionGame/wiki#ygmactiongame)
-
-- [목차](https://github.com/huzi2/UnrealPortfolio-YGMActionGame/wiki#%EB%AA%A9%EC%B0%A8)
-
 - [AI](https://github.com/huzi2/UnrealPortfolio-YGMActionGame/wiki/AI)
 
 - [UI](https://github.com/huzi2/UnrealPortfolio-YGMActionGame/wiki/UI)
