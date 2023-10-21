@@ -219,4 +219,61 @@ void UBTTask_RotateToTarget::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* 
 
 - 기존 데코레이터 노드 외에도 커스텀 데코레이터 노드를 만들어 AI의 행동을 결정
 
+<details>
+<summary>Code</summary>
+
+```
+// UBTDecorator를 상속받아서 커스텀 데코레이터 클래스 생성(현재 캐릭터의 EnemyState Enum을 체크하는 커스텀 데코레이터)
+class YGMACTIONGAME_API UBTDecorator_EnemyState : public UBTDecorator
+{
+	GENERATED_BODY()
+
+private:
+	UBTDecorator_EnemyState();
+
+private:
+	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const final;
+	virtual FString GetStaticDescription() const final;
+
+private:
+	// 체크할 EnemyState 타입
+	UPROPERTY(EditAnywhere)
+	EEnemyState CheckEnemyState;
+};
+
+// Enum 값을 FString으로 바꿔서 노드 설명란에 보이도록 설정
+FString UBTDecorator_EnemyState::GetStaticDescription() const
+{
+	const UEnum* EnumPtr = FindObject<UEnum>(ANY_PACKAGE, TEXT("EEnemyState"), true);
+	if (!EnumPtr) return FString("Invalid");
+	const FString EnumString = EnumPtr->GetDisplayNameTextByIndex(static_cast<int32>(CheckEnemyState)).ToString();
+	return FString::Printf(TEXT("%s: %s"), *Super::GetStaticDescription(), *EnumString);
+}
+
+// 블랙보드에 저장된 EnemyState를 확인해서 데코레이터 체크
+bool UBTDecorator_EnemyState::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const
+{
+	UBlackboardComponent* BlackboardComp = OwnerComp.GetBlackboardComponent();
+	if (!BlackboardComp) return false;
+
+	EEnemyState State = static_cast<EEnemyState>(BlackboardComp->GetValueAsEnum(TEXT("EnemyState")));
+
+	return CheckEnemyState == State ? true : false;
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+<img width="129" alt="image" src="https://github.com/huzi2/UnrealPortfolio-YGMActionGame/assets/31639085/47ddc68f-4445-4b89-accd-e47677136acb">
+
+<img width="332" alt="image" src="https://github.com/huzi2/UnrealPortfolio-YGMActionGame/assets/31639085/089d9dd6-e294-4636-bed7-c35010fd2dde">
+
+- Enemy State 체크하는 데코레이터 노드
+
+- 클래스에서 설정한 설명이 표시되고, 블랙보드 값을 수정할 수 있다.
+
+</details>
+
 ---
