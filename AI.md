@@ -14,6 +14,10 @@
 
 ## 비헤이비어 트리
 
+- AI를 구현하기 위한 행동 트리
+
+- 적 캐릭터의 AI를 구현
+
 <details>
 <summary>Code</summary>
 
@@ -60,6 +64,10 @@ void AEnemyAIController::OnPossess(APawn* InPawn)
 
 ## 블랙보드
 
+- 비헤이비어 트리의 뇌 역할을 하는 에셋으로 비헤이비어 트리의 행동을 정할 변수를 키로 저장
+
+- 타겟 액터, 나의 상태, 공격 사거리 등을 확인하면서 비헤이비어 트리의 행동을 정한다.
+
 <details>
 <summary>Code</summary>
 
@@ -102,6 +110,10 @@ uint8 AEnemyAIController::GetEnemyState() const
 ---
 
 ## 태스크
+
+- AI가 하는 작업을 수행하는 노드
+
+- 기존 태스크 노드 외에도 커스텀 태스크 노드를 만들어 AI의 행동을 수행
 
 <details>
 <summary>Code</summary>
@@ -202,5 +214,9 @@ void UBTTask_RotateToTarget::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* 
 ---
 
 ## 데코레이터
+
+- 트리의 노드를 실행할 지 여부를 확인
+
+- 기존 데코레이터 노드 외에도 커스텀 데코레이터 노드를 만들어 AI의 행동을 결정
 
 ---
