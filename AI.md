@@ -60,9 +60,144 @@ void AEnemyAIController::OnPossess(APawn* InPawn)
 
 ## 블랙보드
 
+<details>
+<summary>Code</summary>
+
+```
+// AI 컨트롤러에서 블랙보드에 값 설정
+void AEnemyAIController::SetEnemyState(const uint8 EnmeyState)
+{
+	if (!GetBlackboardComponent()) return;
+	GetBlackboardComponent()->SetValueAsEnum(EnemyStateKeyName, EnmeyState);
+}
+
+// AI 컨트롤러에서 블랙보드 값 가져오기
+uint8 AEnemyAIController::GetEnemyState() const
+{
+	if (!GetBlackboardComponent()) return 0;
+	return GetBlackboardComponent()->GetValueAsEnum(EnemyStateKeyName);
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+<img width="123" alt="image" src="https://github.com/huzi2/UnrealPortfolio-YGMActionGame/assets/31639085/a18d14a6-e7a8-4dbd-a2e6-c9d84e4b4b1c">
+
+- 블랙보드 에셋에서 사용 중인 키
+
+- SelfActor : 자신 액터
+
+- TargetActor : 공격할 타겟 액터
+
+- EnemyState : 현재 캐릭터의 상태 Enum
+
+- MinAttackRange : 최소 공격 거리
+
+- MaxAttackRange : 최대 공격 거리
+
+</details>
+
 ---
 
 ## 태스크
+
+<details>
+<summary>Code</summary>
+
+```
+// UBTTaskNode를 상속받아서 커스텀 태스크 클래스 생성(타겟으로 캐릭터를 회전시키는 태스크)
+class YGMACTIONGAME_API UBTTask_RotateToTarget : public UBTTaskNode
+{
+	GENERATED_BODY()
+	
+private:
+	UBTTask_RotateToTarget();
+
+private:
+	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) final;
+	virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) final;
+	virtual FString GetStaticDescription() const final;
+
+private:
+	// 회전 타겟으로 삼을 블랙보드 키
+	UPROPERTY(EditAnywhere, Category = "Blackboard")
+	FBlackboardKeySelector TargetActorKey;
+
+	// 회전이 완료될 각도
+	UPROPERTY(EditAnywhere)
+	float AcceptanceAngle;
+...
+};
+
+// 생성자에서 기본값 설정
+UBTTask_RotateToTarget::UBTTask_RotateToTarget()
+	: AcceptanceAngle(15.f)
+{
+	NodeName = TEXT("Rotate To Target");
+	bNotifyTick = true;
+
+	// 블랙보드 키값의 이름과 AActor 타입의 클래스만 설정할 수 있도록 함
+	TargetActorKey.SelectedKeyName = TEXT("TargetActor");
+	TargetActorKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(UBTTask_RotateToTarget, TargetActorKey), AActor::StaticClass());
+}
+
+// 비헤이비어 트리에서 보이는 설명 설정
+FString UBTTask_RotateToTarget::GetStaticDescription() const
+{
+	FString KeyDesc("invalid");
+	if (TargetActorKey.SelectedKeyType == UBlackboardKeyType_Object::StaticClass())
+	{
+		KeyDesc = TargetActorKey.SelectedKeyName.ToString();
+	}
+	return FString::Printf(TEXT("%s: %s"), *Super::GetStaticDescription(), *KeyDesc);
+}
+
+// 태스크 수행 함수. 블랙보드에 설정된 값을 확인해서 해당 액터로 회전하도록 Focus 설정
+EBTNodeResult::Type UBTTask_RotateToTarget::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
+{
+...
+	// 블랙보드에서 키 값을 바탕으로 타겟으로 삼을 액터를 가져옴
+	TargetActor = Cast<AActor>(BlackboardComp->GetValueAsObject(TargetActorKey.SelectedKeyName));
+	if (!TargetActor) return EBTNodeResult::Failed;
+
+	MainActor = AIController->GetPawn();
+	if (!MainActor) return EBTNodeResult::Failed;
+
+	// 타겟 액터를 SetFocus(). 캐릭터 무브먼트에 설정된 회전 속도대로 회전한다.
+	AIController->SetFocus(TargetActor);
+
+	// 타겟 액터로 회전을 진행 중이고, 완료되지는 않았으므로 InProgress
+	return EBTNodeResult::InProgress;
+}
+
+void UBTTask_RotateToTarget::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+{
+...
+	// 타겟 액터쪽으로 AcceptanceAngle 사이로 회전이 됬으면 태스크 완료(Succeeded)
+	const float TargetToAngle = UYGMActionGameLibrary::GetAngleActorToActor(MainActor, TargetActor);
+	if (TargetToAngle <= AcceptanceAngle)
+	{
+		AIController->ClearFocus(EAIFocusPriority::Gameplay);
+		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded);
+	}
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+<img width="164" alt="image" src="https://github.com/huzi2/UnrealPortfolio-YGMActionGame/assets/31639085/03e983c7-b011-4fda-b0d6-c1cd599bf7fe">
+
+<img width="342" alt="image" src="https://github.com/huzi2/UnrealPortfolio-YGMActionGame/assets/31639085/d5471688-260a-432d-8a18-2b8c2fb7f865">
+
+- Rotate To Target 태스크 노드
+
+- 클래스에서 설정한 설명이 표시되고, 블랙보드 키와 각도를 수정할 수 있다.
+
+</details>
 
 ---
 
