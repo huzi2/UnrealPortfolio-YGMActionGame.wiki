@@ -40,6 +40,8 @@
 
 4. 모든 상태는 끝나고 Check로 다시 돌아간다.
 
+5. 타겟이 인식 거리 밖으로 나가면 Idle로 변경
+
 <details>
 <summary>CharacterTypes.h</summary>
 
@@ -85,6 +87,154 @@ private:
 	UPROPERTY(EditAnywhere, Category = "AI")
 	FName MaxAttackRagneKeyName;
 };
+```
+
+</details>
+
+<details>
+<summary>EnemyCharacter.h</summary>
+
+```c++
+// 적 캐릭터가 가지는 공격 애니메이션을 결정할 변수들
+// 최소 공격 사거리와 최대 공격 사거리, 공격 확률을 통해 공격 애니메이션을 결정한다.
+USTRUCT()
+struct FEnemyAttackRangeMontage
+{
+	GENERATED_USTRUCT_BODY()
+
+public:
+	UPROPERTY(EditAnywhere)
+	UAnimMontage* AttackMontage;
+
+	UPROPERTY(EditAnywhere)
+	float MinAttackRange;
+
+	UPROPERTY(EditAnywhere)
+	float MaxAttackRange;
+
+	UPROPERTY(EditAnywhere)
+	int32 AttackPercentage = 100;
+};
+
+class YGMACTIONGAME_API AEnemyCharacter : public ABaseCharacter
+{
+...
+	// 공격 방향에 따라 사용할 공격 애니메이션들을 저장
+	UPROPERTY(EditAnywhere, Category = "Animations")
+	TMap<EDir, FEnemyAttackRangeMontageArray> EnemyAttackMontages;
+...
+
+	// 타겟을 인식하는 거리. 벗어나면 타겟 해제
+	UPROPERTY(EditAnywhere, Category = "AI")
+	float SightRange;
+
+	// 최대 공격 사거리
+	UPROPERTY(EditAnywhere, Category = "AI")
+	float MaxAttackRange;
+
+	// 최소 공격 사거리
+	UPROPERTY(EditAnywhere, Category = "AI")
+	float MinAttackRange;
+...
+};
+```
+
+</details>
+
+<details>
+<summary>EnemyCharacter.h</summary>
+
+```c++
+// 적 캐릭터가 타겟(플레이어)을 보면 타겟 액터로 설정하고 Check 상태로 변경
+void AEnemyCharacter::PawnSee(APawn* SeenPawn)
+{
+	if (!SeenPawn) return;
+	if (!EnemyAIController) return;
+	if (EnemyAIController->GetTargetActor() == SeenPawn) return;
+	if (CharacterAnimInstance && CharacterAnimInstance->Montage_IsPlaying(SpawnMontage)) return;
+
+	EnemyAIController->SetTargetActor(SeenPawn);
+	SetEnemyState(EEnemyState::EES_Check);
+}
+
+// 적 캐릭터의 상태 변경 함수
+void AEnemyCharacter::CheckNextState()
+{
+	if (!EnemyAIController) return;
+
+	AActor* TargetActor = EnemyAIController->GetTargetActor();
+	// 타겟이 없으면 계속 Idle 상태
+	if (!TargetActor)
+	{
+		SetEnemyState(EEnemyState::EES_Idle);
+		return;
+	}
+
+	const float DistanceToTarget = UYGMActionGameLibrary::GetDistance(GetActorLocation(), TargetActor->GetActorLocation());
+
+	// 적이 인식 거리 밖이면 타겟 해제 후 Idle
+	if (DistanceToTarget > SightRange)
+	{
+		EnemyAIController->SetTargetActor(nullptr);
+		SetEnemyState(EEnemyState::EES_Idle);
+		return;
+	}
+
+	switch (static_cast<EEnemyState>(EnemyAIController->GetEnemyState()))
+	{
+	case EEnemyState::EES_Check: // 적이 인식 거리 안에 있어서 다음 행동을 준비
+		// 이전 공격 정보 초기화
+		NextAttackMontage = nullptr;
+		// 적이 최대 공격 사거리를 벗어나 있다면
+		if (DistanceToTarget > MaxAttackRange)
+		{
+			// 최소 공격 사거리와 최대 공격 사거리 사이의 범위로 적에게 돌진
+			SetEnemyState(EEnemyState::EES_Dash);
+		}
+		// 적이 최대 공격 사거리 안에 있다면
+		else
+		{
+			const EDir DirectionToTarget = UYGMActionGameLibrary::GetDirection(this, TargetActor->GetActorLocation());
+			// 공격 상태에서 사용할 공격 애니메이션 확인
+			NextAttackMontage = GetAttackMontage(DistanceToTarget, DirectionToTarget);
+
+			// 설정된 공격이 없거나 확률로 공격이 정해지지 않았으면 이동
+			if (!NextAttackMontage)
+			{
+				SetEnemyState(EEnemyState::EES_Dash);
+			}
+			else
+			{
+				// 정면이면 바로 공격
+				if (DirectionToTarget == EDir::ED_Front)
+				{
+					SetEnemyState(EEnemyState::EES_Attack);
+				}
+				else
+				{
+					// 회전 혹은 회전이 포함된 공격 몽타주 실행. 공격 몽타주가 있다면 50% 확률로 발동
+					if (UYGMActionGameLibrary::CheckPercentage(50) && NextAttackMontage)
+					{
+						SetEnemyState(EEnemyState::EES_Attack);
+					}
+					else
+					{
+						SetEnemyState(EEnemyState::EES_Rotate);
+					}
+				}
+			}
+		}
+		break;
+	case EEnemyState::EES_Rotate: // 적이 정면이 아니라 회전해야함
+	case EEnemyState::EES_Dash: // 적에게 다가간다
+	case EEnemyState::EES_Attack: // 사거리와 방향이 모두 적절하면 공격 수행
+		// 위 행동들은 비헤이비어 트리에서 수행. 이후에 체크로 다시 변경
+		SetEnemyState(EEnemyState::EES_Check);
+		break;
+	default:
+		break;
+	}
+}
 ```
 
 </details>
