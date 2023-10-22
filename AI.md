@@ -2,6 +2,8 @@
 
 ## 목차
 
+- [AI 구현](#AI-구현)
+
 - [비헤이비어 트리](#비헤이비어-트리)
 
 - [블랙보드](#블랙보드)
@@ -11,6 +13,81 @@
 - [데코레이터](#데코레이터)
 
 - [PawnSensingComponent](#PawnSensingComponent)
+
+---
+
+## AI 구현
+
+- YGMActionGame에서 적 캐릭터의 구현 설명
+
+1. 기본 상태는 Idle로 시작
+
+2. 타겟(플레이어)이 PawnSensingComponent를 통해서 시야에 들어오면 타겟으로 설정하고 Check 상태로 변경
+
+3. Check에서 타겟과의 거리를 잰다.
+
+    1. 타겟이 최대 공격 사거리 밖에 있으면 Dash 상태로 변경
+
+        1. Dash 상태에서는 타겟으로 최소 공격 사거리 ~ 최대 공격 사거리 반경 안으로 랜덤 값으로 이동
+
+    2. 타겟이 최소 공격 사거리 ~ 최대 공격 사거리 안에 있으면 타겟과의 방향을 확인
+
+        1. 공격 사거리와 공격 방향을 기준으로 사용할 공격 애니메이션을 결정
+
+        2. 만약 타겟이 정면이라면 바로 Attack 상태로 변경하고 공격 수행
+
+        3. 그 외의 방향이라면 해당 방향 공격 애니메이션이 있는 지 확인하고 50% 확률로 수행. 없으면 Rotate 상태로 변경하고 타겟 쪽으로 회전
+
+4. 모든 상태는 끝나고 Check로 다시 돌아간다.
+
+<details>
+<summary>CharacterTypes.h</summary>
+
+```c++
+// 적 캐릭터는 EnemyState Enum을 기준으로 행동한다.
+UENUM(BlueprintType)
+enum class EEnemyState : uint8
+{
+	EES_NoState UMETA(DisplayName = "NoState"),
+	EES_Dead UMETA(DisplayName = "Dead"),
+	EES_Idle UMETA(DisplayName = "Idle"),
+	EES_Check UMETA(DisplayName = "Check"),
+	EES_Rotate UMETA(DisplayName = "Rotate"),
+	EES_Dash UMETA(DisplayName = "Dash"),
+	EES_Attack UMETA(DisplayName = "Attack")
+};
+```
+
+</details>
+
+<details>
+<summary>EnemyAIController.h</summary>
+
+```c++
+// AI에 필요한 변수는 AI 컨트롤러로 블랙보드에서 얻어온다.
+class YGMACTIONGAME_API AEnemyAIController : public AAIController
+{
+...
+private:
+	// 공격 대상으로 삼는 타겟 액터
+	UPROPERTY(EditAnywhere, Category = "AI")
+	FName TargetActorKeyName;
+
+	// 현재 적 캐릭터의 EnemyState
+	UPROPERTY(EditAnywhere, Category = "AI")
+	FName EnemyStateKeyName;
+
+	// 공격 최소 사거리
+	UPROPERTY(EditAnywhere, Category = "AI")
+	FName MinAttackRagneKeyName;
+
+	// 공격 최대 사거리
+	UPROPERTY(EditAnywhere, Category = "AI")
+	FName MaxAttackRagneKeyName;
+};
+```
+
+</details>
 
 ---
 
