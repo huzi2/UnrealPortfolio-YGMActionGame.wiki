@@ -19,16 +19,23 @@
 - 적 캐릭터의 AI를 구현
 
 <details>
-<summary>Code</summary>
+<summary>EnemyCharacter.cpp</summary>
 
-```
+```c++
 // 적 캐릭터에 비헤이비어 트리 변수를 설정
 class YGMACTIONGAME_API AEnemyCharacter : public ABaseCharacter
 {
 	UPROPERTY(EditDefaultsOnly, Category = "AI")
 	UBehaviorTree* BehaviorTree;
 };
+```
 
+</details>
+
+<details>
+<summary>EnemyAIController.cpp</summary>
+
+```c++
 void AEnemyAIController::OnPossess(APawn* InPawn)
 {
 ...
@@ -69,9 +76,9 @@ void AEnemyAIController::OnPossess(APawn* InPawn)
 - 타겟 액터, 나의 상태, 공격 사거리 등을 확인하면서 비헤이비어 트리의 행동을 정한다.
 
 <details>
-<summary>Code</summary>
+<summary>EnemyAIController.cpp</summary>
 
-```
+```c++
 // AI 컨트롤러에서 블랙보드에 값 설정
 void AEnemyAIController::SetEnemyState(const uint8 EnmeyState)
 {
@@ -116,9 +123,9 @@ uint8 AEnemyAIController::GetEnemyState() const
 - 기존 태스크 노드 외에도 커스텀 태스크 노드를 만들어 AI의 행동을 수행
 
 <details>
-<summary>Code</summary>
+<summary>BTTask_RotateToTarget.h</summary>
 
-```
+```c++
 // UBTTaskNode를 상속받아서 커스텀 태스크 클래스 생성(타겟으로 캐릭터를 회전시키는 태스크)
 class YGMACTIONGAME_API UBTTask_RotateToTarget : public UBTTaskNode
 {
@@ -142,7 +149,14 @@ private:
 	float AcceptanceAngle;
 ...
 };
+```
 
+</details>
+
+<details>
+<summary>BTTask_RotateToTarget.cpp</summary>
+
+```c++
 // 생성자에서 기본값 설정
 UBTTask_RotateToTarget::UBTTask_RotateToTarget()
 	: AcceptanceAngle(15.f)
@@ -220,9 +234,9 @@ void UBTTask_RotateToTarget::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* 
 - 기존 데코레이터 노드 외에도 커스텀 데코레이터 노드를 만들어 AI의 행동을 결정
 
 <details>
-<summary>Code</summary>
+<summary>BTDecorator_EnemyState.h</summary>
 
-```
+```c++
 // UBTDecorator를 상속받아서 커스텀 데코레이터 클래스 생성(현재 캐릭터의 EnemyState Enum을 체크하는 커스텀 데코레이터)
 class YGMACTIONGAME_API UBTDecorator_EnemyState : public UBTDecorator
 {
@@ -240,7 +254,14 @@ private:
 	UPROPERTY(EditAnywhere)
 	EEnemyState CheckEnemyState;
 };
+```
 
+</details>
+
+<details>
+<summary>BTDecorator_EnemyState.cpp</summary>
+
+```c++
 // Enum 값을 FString으로 바꿔서 노드 설명란에 보이도록 설정
 FString UBTDecorator_EnemyState::GetStaticDescription() const
 {
