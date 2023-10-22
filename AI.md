@@ -122,7 +122,10 @@ class YGMACTIONGAME_API AEnemyCharacter : public ABaseCharacter
 	// 공격 방향에 따라 사용할 공격 애니메이션들을 저장
 	UPROPERTY(EditAnywhere, Category = "Animations")
 	TMap<EDir, FEnemyAttackRangeMontageArray> EnemyAttackMontages;
-...
+
+	// AI. 사용할 비헤이비어 트리 에셋
+	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	UBehaviorTree* BehaviorTree
 
 	// 타겟을 인식하는 거리. 벗어나면 타겟 해제
 	UPROPERTY(EditAnywhere, Category = "AI")
@@ -142,7 +145,7 @@ class YGMACTIONGAME_API AEnemyCharacter : public ABaseCharacter
 </details>
 
 <details>
-<summary>EnemyCharacter.h</summary>
+<summary>EnemyCharacter.cpp</summary>
 
 ```c++
 // 적 캐릭터가 타겟(플레이어)을 보면 타겟 액터로 설정하고 Check 상태로 변경
