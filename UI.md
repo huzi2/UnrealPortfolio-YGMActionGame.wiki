@@ -55,8 +55,6 @@ private:
 float ABaseCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 ...
-	if (AttributeComponent)
-	{
 		AttributeComponent->ReceiveDamage(DamageAmount);
 
 		if (HealthBarComponent)
