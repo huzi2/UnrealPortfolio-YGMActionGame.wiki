@@ -10,6 +10,8 @@
 
 - [데코레이터](#데코레이터)
 
+- [PawnSensingComponent](#PawnSensingComponent)
+
 ---
 
 ## 비헤이비어 트리
@@ -294,6 +296,79 @@ bool UBTDecorator_EnemyState::CalculateRawConditionValue(UBehaviorTreeComponent&
 - Enemy State 체크하는 데코레이터 노드
 
 - 클래스에서 설정한 설명이 표시되고, 블랙보드 값을 수정할 수 있다.
+
+</details>
+
+---
+
+## PawnSensingComponent
+
+- 액터의 시각과 청각을 구현하는 컴포넌트
+
+- 적 액터에게 시각을 주어서 타겟을 포착하면 AI 행동을 수행하도록 구현
+
+<details>
+<summary>EnemyCharacter.h</summary>
+
+```c++
+// 적 캐릭터에 UPawnSensingComponent 추가
+class YGMACTIONGAME_API AEnemyCharacter : public ABaseCharacter
+{
+...
+private:
+	// Components
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	UPawnSensingComponent* PawnSensingComponent;
+...
+};
+```
+
+</details>
+
+<details>
+<summary>EnemyCharacter.cpp</summary>
+
+```c++
+// UPawnSensingComponent의 OnSeePawn 델리게이트에 캐릭터의 시야에 타겟이 들어왔을 때 수행할 함수를 연결
+void AEnemyCharacter::BeginPlay()
+{
+...
+	if (PawnSensingComponent)
+	{
+		PawnSensingComponent->OnSeePawn.AddDynamic(this, &AEnemyCharacter::PawnSee);
+		// 시야 범위를 설정
+		PawnSensingComponent->SightRadius = SightRange;
+	}
+...
+}
+
+// 적 캐릭터의 시야에 Pawn이 들어오면 SeenPawn에 저장
+void AEnemyCharacter::PawnSee(APawn* SeenPawn)
+{
+	if (!SeenPawn) return;
+	if (!EnemyAIController) return;
+	// 중복 타겟 예외처리
+	if (EnemyAIController->GetTargetActor() == SeenPawn) return;
+	if (CharacterAnimInstance && CharacterAnimInstance->Montage_IsPlaying(SpawnMontage)) return;
+
+	// AI 컨트롤러에 타겟으로 설정(블랙보드에 저장)하고 EnemyState를 Check로 변경하여 AI 수행을 시작
+	EnemyAIController->SetTargetActor(SeenPawn);
+	SetEnemyState(EEnemyState::EES_Check);
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="317" alt="image" src="https://github.com/huzi2/UnrealPortfolio-YGMActionGame/assets/31639085/44dcacb9-35ba-4b08-b419-21c034dce311">
+
+- PawnSensingComponent의 변수값
+
+<img width="684" alt="image" src="https://github.com/huzi2/UnrealPortfolio-YGMActionGame/assets/31639085/6205e2cd-a659-401d-a3f3-8077939dfd72">
+
+- 에디터에서 보이는 적 캐릭터의 시야각
 
 </details>
 
